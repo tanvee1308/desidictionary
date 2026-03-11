@@ -17,11 +17,16 @@ class SocialScreen extends StatelessWidget {
             children: [
               const Text('🌸', style: TextStyle(fontSize: 64)),
               const SizedBox(height: 24),
-              Text('community coming soon', style: Theme.of(context).textTheme.headlineMedium?.copyWith(textAlign: TextAlign.center)),
+              Text(
+                'community coming soon',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
               const SizedBox(height: 12),
               Text(
                 'share your progress, connect with other desi language learners, and celebrate together.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(textAlign: TextAlign.center, height: 1.6),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.6),
               ),
             ],
           ),

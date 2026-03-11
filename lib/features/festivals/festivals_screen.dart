@@ -127,7 +127,12 @@ class _FestivalCard extends StatelessWidget {
                   Text(festival.name, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                   Text(festival.month, style: const TextStyle(color: Colors.white70, fontSize: 13)),
                   const SizedBox(height: 8),
-                  Text(festival.description, style: const TextStyle(color: Colors.white80, fontSize: 14, height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(
+                    festival.description,
+                    style: const TextStyle(color: Colors.white70, fontSize: 14, height: 1.4),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   const SizedBox(height: 16),
                   Row(
                     children: [

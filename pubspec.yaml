@@ -27,6 +27,10 @@ dependencies:
   flutter_svg: ^2.0.10+1
   fl_chart: ^0.68.0
 
+dependency_overrides:
+  # Ensure Linux implementation matches the record platform interface version
+  record_linux: ^1.1.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

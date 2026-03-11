@@ -1,0 +1,39 @@
+name: the_desi_dictionary
+description: A South Asian heritage language learning app for the diaspora.
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  provider: ^6.1.2
+  go_router: ^13.2.0
+  shared_preferences: ^2.2.3
+  flutter_animate: ^4.5.0
+  lottie: ^3.1.0
+  just_audio: ^0.9.38
+  permission_handler: ^11.3.1
+  record: ^5.1.1
+  http: ^1.2.1
+  flutter_tts: ^4.0.2
+  speech_to_text: ^6.6.2
+  confetti: ^0.7.0
+  percent_indicator: ^4.2.3
+  table_calendar: ^3.1.2
+  google_fonts: ^6.2.1
+  flutter_svg: ^2.0.10+1
+  fl_chart: ^0.68.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/audio/

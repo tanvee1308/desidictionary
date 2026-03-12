@@ -36,14 +36,26 @@ migrate_working_dir/
 # Firebase service account key (never commit)
 *-firebase-adminsdk-*.json
 
+# Firebase Functions env (Gemini API key — never commit)
+functions/.env
+functions/.env.*
+
 # Symbolication related
 app.*.symbols
 
 # Obfuscation related
 app.*.map.json
 
+# Android keystore properties (never commit)
+android/key.properties
+*.jks
+*.keystore
+
 # Android Studio will place build artifacts here
 /android/app/debug
 /android/app/profile
 /android/app/release
 node_modules
+
+# Admin panel build (deployed to Firebase Hosting)
+admin-dist/

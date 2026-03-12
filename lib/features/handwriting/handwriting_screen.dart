@@ -228,7 +228,7 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                                   const Text('✨', style: TextStyle(fontSize: 40)),
                                   const SizedBox(height: 8),
                                   const Text('great practice!', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-                                  Text('+${AppConstants.xpPerHandwriting} xp', style: const TextStyle(color: Colors.white70, fontSize: 14)),
+                                  const Text('strokes saved · badge progress', style: TextStyle(color: Colors.white70, fontSize: 14)),
                                 ],
                               ),
                             ),

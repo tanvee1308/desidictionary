@@ -79,7 +79,7 @@ class _MorniScreenState extends State<MorniScreen> {
     } catch (e) {
       setState(() {
         _isTyping = false;
-        _errorMessage = 'Couldn\'t reach Morni. Check your Gemini API key in gemini_service.dart.';
+        _errorMessage = 'Couldn\'t reach Morni right now. Please check your connection and try again.';
       });
     }
   }

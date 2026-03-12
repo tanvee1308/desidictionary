@@ -428,10 +428,14 @@ class _CompletionScreen extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('+${stage.xpReward + stage.wordCount * AppConstants.xpPerWord} xp earned',
-                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-                        const Text('keep going to unlock more',
-                          style: TextStyle(color: Colors.white70, fontSize: 13)),
+                        Text(
+                          'Stage complete · ${stage.wordCount} new words',
+                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+                        ),
+                        const Text(
+                          'badges update as you keep going',
+                          style: TextStyle(color: Colors.white70, fontSize: 13),
+                        ),
                       ],
                     ),
                   ],

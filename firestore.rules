@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Config collection: app can read (for API key), no client writes
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+    // Content: stages, lessons, phrases — open for beta (add auth before production)
+    match /content/{lang}/stages/{stage}/lessons/{lesson}/phrases/{phraseId} {
+      allow read, write: if true;
+    }
+    match /content/{document=**} {
+      allow read, write: if true;
+    }
+    // User data (future): only the owning user can read/write their own data
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

@@ -1,15 +1,32 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../constants/app_constants.dart';
 
 /// Central service for all Gemini API calls across the app.
-/// Swap [apiKey] with your key from https://aistudio.google.com/app/apikey
+/// API key is fetched from Firestore config/app.geminiApiKey at runtime.
 class GeminiService {
-  static const String apiKey = 'YOUR_GEMINI_API_KEY'; // 🔑 paste your key here
+  static String? _cachedApiKey;
   static const String model = 'gemini-2.0-flash';
   static const String _baseUrl =
       'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent';
+
+  /// Fetch API key from Firestore config/app document. Caches after first fetch.
+  static Future<String?> _getApiKey() async {
+    if (_cachedApiKey != null) return _cachedApiKey;
+    try {
+      final doc = await FirebaseFirestore.instance.doc('config/app').get();
+      final key = doc.data()?['geminiApiKey'] as String?;
+      if (key != null && key.trim().isNotEmpty) {
+        _cachedApiKey = key.trim();
+        return _cachedApiKey;
+      }
+    } catch (e) {
+      debugPrint('Failed to fetch Gemini API key from Firestore: $e');
+    }
+    return null;
+  }
 
   // ─────────────────────────────────────────────────────────────
   // Core request
@@ -21,6 +38,11 @@ class GeminiService {
     int maxTokens = 512,
   }) async {
     try {
+      final apiKey = await _getApiKey();
+      if (apiKey == null) {
+        debugPrint('Gemini API key not configured in Firestore config/app');
+        return _fallback();
+      }
       final response = await http.post(
         Uri.parse('$_baseUrl?key=$apiKey'),
         headers: {'Content-Type': 'application/json'},
@@ -55,7 +77,7 @@ class GeminiService {
   }
 
   static String _fallback() =>
-      "I'm having a little trouble connecting right now. Check your API key in gemini_service.dart and try again!";
+      "I'm having a little trouble connecting right now. Please try again in a moment.";
 
   // ─────────────────────────────────────────────────────────────
   // MORNI — conversational AI tutor

@@ -147,7 +147,7 @@ class _LanguageStageList extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-                              child: Text('${stage.xpReward} xp', style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600)),
+                              child: Text('${stage.wordCount} words', style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600)),
                             ),
                           ],
                         ),

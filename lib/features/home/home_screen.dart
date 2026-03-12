@@ -67,14 +67,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   margin: const EdgeInsets.only(right: 16),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: AppTheme.accentGold.withOpacity(0.2),
+                    color: AppTheme.gold.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
                     children: [
                       const Text('⭐', style: TextStyle(fontSize: 14)),
                       const SizedBox(width: 4),
-                      Text('${user.xp} xp', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textDark)),
+                      Text(
+                        '${vocab.totalWordsLearned(user.selectedLanguage)} words learned',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textDark),
+                      ),
                     ],
                   ),
                 ),

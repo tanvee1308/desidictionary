@@ -70,8 +70,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       height: 8,
                       decoration: BoxDecoration(
                         color: _currentPage == i
-                            ? AppTheme.primary
-                            : AppTheme.primary.withOpacity(0.3),
+                            ? AppTheme.red
+                            : AppTheme.red.withOpacity(0.3),
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),

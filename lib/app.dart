@@ -1,202 +1,270 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
-import 'features/home/home_screen.dart';
-import 'features/vocabulary/vocabulary_home.dart';
-import 'features/vocabulary/stage_screen.dart';
-import 'features/morni/morni_screen.dart';
-import 'features/handwriting/handwriting_screen.dart';
-import 'features/badges/badges_screen.dart';
-import 'features/social/social_screen.dart';
+import 'core/widgets/shared_widgets.dart';
+import 'core/providers/user_provider.dart';
+import 'core/providers/content_provider.dart';
+import 'features/home/home_tab.dart';
+import 'features/learn/learn_tab.dart';
+import 'features/morni/morni_tab.dart';
+import 'features/social/social_tab.dart';
 import 'features/festivals/festivals_screen.dart';
-import 'features/leaderboard/leaderboard_screen.dart';
-import 'features/onboarding/onboarding_screen.dart';
-import 'features/language_select/language_select_screen.dart';
-
-final _router = GoRouter(
-  initialLocation: '/onboarding',
-  routes: [
-    GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
-    GoRoute(path: '/language-select', builder: (_, __) => const LanguageSelectScreen()),
-    ShellRoute(
-      builder: (context, state, child) => MainShell(child: child),
-      routes: [
-        GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
-        GoRoute(
-          path: '/vocabulary',
-          builder: (_, __) => const VocabularyHome(),
-          routes: [
-            GoRoute(
-              path: 'stage/:stageId',
-              builder: (_, state) => StageScreen(
-                stageId: int.parse(state.pathParameters['stageId'] ?? '0'),
-              ),
-            ),
-          ],
-        ),
-        GoRoute(path: '/morni', builder: (_, __) => const MorniScreen()),
-        GoRoute(path: '/handwriting', builder: (_, __) => const HandwritingScreen()),
-        GoRoute(path: '/badges', builder: (_, __) => const BadgesScreen()),
-        GoRoute(path: '/social', builder: (_, __) => const SocialScreen()),
-        GoRoute(path: '/festivals', builder: (_, __) => const FestivalsScreen()),
-        GoRoute(path: '/leaderboard', builder: (_, __) => const LeaderboardScreen()),
-      ],
-    ),
-  ],
-);
 
 class DesiDictionaryApp extends StatelessWidget {
   const DesiDictionaryApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'The Desi Dictionary',
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.theme,
+    home: const _Root(),
+  );
+}
+
+class _Root extends StatefulWidget {
+  const _Root();
+  @override
+  State<_Root> createState() => _RootState();
+}
+
+class _RootState extends State<_Root> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final user = context.read<UserProvider>().user;
+      if (user != null) {
+        context.read<ContentProvider>().setLanguage(user.langCode);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'The Desi Dictionary',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      routerConfig: _router,
+    final user = context.watch<UserProvider>().user;
+    if (user == null) return const _GuestGate();
+    return _AppShell(key: ValueKey(user.langCode));
+  }
+}
+
+/// Shown when no user in storage; "Get started" signs in as guest and opens the app.
+class _GuestGate extends StatelessWidget {
+  const _GuestGate();
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.ivory,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              DesiIcon(type: DesiIconType.peacock, size: 80, color: AppTheme.red),
+              const SizedBox(height: 24),
+              Text('The Desi Dictionary', style: AppTheme.display(28, color: AppTheme.textDark)),
+              const SizedBox(height: 8),
+              Text('Learn your language, your way.', style: AppTheme.body(16, color: AppTheme.textMid)),
+              const SizedBox(height: 40),
+              PBtn(
+                text: 'Get started',
+                onTap: () async {
+                  await context.read<UserProvider>().signIn(const UserState(
+                    name: 'Guest',
+                    email: '',
+                    langCode: 'hi',
+                    langName: 'Hindi',
+                    path: 'speak',
+                  ));
+                  if (context.mounted) {
+                    context.read<ContentProvider>().setLanguage('hi');
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
-class MainShell extends StatefulWidget {
-  final Widget child;
-  const MainShell({super.key, required this.child});
-
+// ── App shell with bottom nav ─────────────────────────────────
+class _AppShell extends StatefulWidget {
+  const _AppShell({super.key});
   @override
-  State<MainShell> createState() => _MainShellState();
+  State<_AppShell> createState() => _AppShellState();
 }
 
-class _MainShellState extends State<MainShell> {
-  int _currentIndex = 0;
+class _AppShellState extends State<_AppShell> {
+  int _tab = 0;
 
-  final List<String> _routes = [
-    '/home',
-    '/vocabulary',
-    '/morni',
-    '/festivals',
-    '/leaderboard',
-  ];
+  void _switchLang() {
+    // TODO: open language select when implemented
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: widget.child,
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 20,
-              offset: const Offset(0, -4),
+      backgroundColor: AppTheme.ivory,
+      body: IndexedStack(
+        index: _tab,
+        children: [
+          HomeTab(
+            goLearn: () => setState(() => _tab = 1),
+            goMorni: () => setState(() => _tab = 2),
+            goMe: () => setState(() => _tab = 4),
+            goFestivals: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const FestivalsScreen()),
             ),
-          ],
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _NavItem(icon: Icons.home_rounded, label: 'Home', index: 0, current: _currentIndex, onTap: _onTap),
-                _NavItem(icon: Icons.menu_book_rounded, label: 'Learn', index: 1, current: _currentIndex, onTap: _onTap),
-                _NavItem(icon: Icons.mic_rounded, label: 'Morni', index: 2, current: _currentIndex, onTap: _onTap, isHighlight: true),
-                _NavItem(icon: Icons.celebration_rounded, label: 'Festivals', index: 3, current: _currentIndex, onTap: _onTap),
-                _NavItem(icon: Icons.leaderboard_rounded, label: 'Rank', index: 4, current: _currentIndex, onTap: _onTap),
-              ],
-            ),
+          ),
+          const LearnTab(),
+          const MorniTab(),
+          const SocialTab(),
+          _MeTab(onLangSwitch: _switchLang),
+        ],
+      ),
+      bottomNavigationBar: _BottomNav(tab: _tab, onTap: (i) => setState(() => _tab = i)),
+    );
+  }
+}
+
+class _MeTab extends StatelessWidget {
+  final VoidCallback onLangSwitch;
+  const _MeTab({required this.onLangSwitch});
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text('Me', style: TextStyle(fontSize: 18)),
+          const SizedBox(height: 16),
+          TextButton(onPressed: onLangSwitch, child: const Text('Switch language')),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Bottom nav ────────────────────────────────────────────────
+class _BottomNav extends StatelessWidget {
+  final int tab;
+  final ValueChanged<int> onTap;
+  const _BottomNav({required this.tab, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.white,
+        border: Border(top: BorderSide(color: AppTheme.border, width: 1)),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 20, offset: const Offset(0, -3))],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 62,
+          child: Row(
+            children: [
+              _NavItem(idx: 0, label: 'Home', iconType: DesiIconType.home, cur: tab, onTap: onTap),
+              _NavItem(idx: 1, label: 'Learn', iconType: DesiIconType.book, cur: tab, onTap: onTap),
+              _MorniNavBtn(active: tab == 2, onTap: () => onTap(2)),
+              _NavItem(idx: 3, label: 'Together', iconType: DesiIconType.lotus, cur: tab, onTap: onTap),
+              _NavItem(idx: 4, label: 'Me', iconType: DesiIconType.person, cur: tab, onTap: onTap),
+            ],
           ),
         ),
       ),
     );
-  }
-
-  void _onTap(int index) {
-    setState(() => _currentIndex = index);
-    context.go(_routes[index]);
   }
 }
 
 class _NavItem extends StatelessWidget {
-  final IconData icon;
+  final int idx, cur;
   final String label;
-  final int index;
-  final int current;
-  final void Function(int) onTap;
-  final bool isHighlight;
-
-  const _NavItem({
-    required this.icon,
-    required this.label,
-    required this.index,
-    required this.current,
-    required this.onTap,
-    this.isHighlight = false,
-  });
-
+  final DesiIconType iconType;
+  final ValueChanged<int> onTap;
+  const _NavItem({required this.idx, required this.label, required this.iconType, required this.cur, required this.onTap});
   @override
   Widget build(BuildContext context) {
-    final isActive = index == current;
-    final color = isActive
-        ? Theme.of(context).primaryColor
-        : Colors.grey.shade400;
-
-    if (isHighlight) {
-      return GestureDetector(
-        onTap: () => onTap(index),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFE8665A), Color(0xFFF4A261)],
-            ),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFE8665A).withOpacity(0.4),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: Colors.white, size: 20),
-              const SizedBox(width: 4),
-              Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return GestureDetector(
-      onTap: () => onTap(index),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: isActive ? Theme.of(context).primaryColor.withOpacity(0.1) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
+    final active = cur == idx;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => onTap(idx),
+        behavior: HitTestBehavior.opaque,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: color, size: 22),
-            const SizedBox(height: 2),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              child: DesiIcon(
+                type: iconType,
+                size: 22,
+                color: active ? AppTheme.red : AppTheme.textFaint,
+                fillColor: active ? AppTheme.red.withOpacity(0.12) : Colors.transparent,
+              ),
+            ),
+            const SizedBox(height: 3),
             Text(
               label,
-              style: TextStyle(
-                color: color,
-                fontSize: 10,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-              ),
+              style: AppTheme.body(9, color: active ? AppTheme.red : AppTheme.textFaint, fw: active ? FontWeight.w700 : FontWeight.w500),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _MorniNavBtn extends StatelessWidget {
+  final bool active;
+  final VoidCallback onTap;
+  const _MorniNavBtn({required this.active, required this.onTap});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 72,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                gradient: active
+                    ? const LinearGradient(colors: [AppTheme.red, AppTheme.redD], begin: Alignment.topLeft, end: Alignment.bottomRight)
+                    : const LinearGradient(colors: [Color(0xFF1C0800), Color(0xFF3A1005)]),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: (active ? AppTheme.red : const Color(0xFF1C0800)).withOpacity(0.35),
+                    blurRadius: 14,
+                    offset: const Offset(0, -1),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: DesiIcon(
+                  type: DesiIconType.peacock,
+                  size: 22,
+                  color: Colors.white,
+                  fillColor: Colors.white.withOpacity(0.12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Morni',
+              style: AppTheme.body(9, color: active ? AppTheme.red : AppTheme.textFaint, fw: active ? FontWeight.w700 : FontWeight.w500),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

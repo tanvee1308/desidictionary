@@ -59,7 +59,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with SingleTicker
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(user.name, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
-                              Text('${user.xp} xp · rank #10 this week', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                              Text('${user.words} words learned · rank #10 this week', style: const TextStyle(color: Colors.white70, fontSize: 13)),
                             ],
                           ),
                         ),
@@ -162,7 +162,7 @@ class _RankingsTab extends StatelessWidget {
                     ),
                     Row(
                       children: [
-                        Text('${entry.xp} xp', style: const TextStyle(fontSize: 13, color: AppTheme.textMid)),
+                        Text('${entry.xp} pts', style: const TextStyle(fontSize: 13, color: AppTheme.textMid)),
                         const SizedBox(width: 8),
                         const Text('🔥', style: TextStyle(fontSize: 11)),
                         Text(' ${entry.streak} day streak', style: const TextStyle(fontSize: 12, color: AppTheme.textLight)),
@@ -232,7 +232,7 @@ class _ChallengesTabState extends State<_ChallengesTab> {
                   const SizedBox(width: 8),
                   _InfoChip(label: '${c.participants} joined', emoji: '👥'),
                   const SizedBox(width: 8),
-                  _InfoChip(label: '+${c.xpReward} xp', emoji: '⭐'),
+                  _InfoChip(label: '+${c.xpReward} pts', emoji: '⭐'),
                 ],
               ),
               const SizedBox(height: 16),

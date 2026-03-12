@@ -15,7 +15,15 @@ class FestivalsScreen extends StatelessWidget {
     final completed = context.watch<FestivalsProvider>().completedCount;
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.ivory,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -247,22 +255,23 @@ class _FestivalDetail extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   context.read<FestivalsProvider>().markComplete(festival.id);
-                  context.read<UserProvider>().addXp(AppConstants.xpPerFestivalLesson);
+                  await context.read<UserProvider>().addXp(AppConstants.xpPerFestivalLesson);
                   if (!context.read<UserProvider>().hasBadge(AppConstants.badgeFestival)) {
-                    context.read<UserProvider>().earnBadge(AppConstants.badgeFestival);
+                    await context.read<UserProvider>().earnBadge(AppConstants.badgeFestival);
                   }
-                  Navigator.pop(context);
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('${festival.name} phrases learnt! +${AppConstants.xpPerFestivalLesson} xp 🎉'),
-                      backgroundColor: AppTheme.accent,
+                      content: Text('${festival.name} phrases learnt! 🌟'),
+                      backgroundColor: AppTheme.saffron,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       margin: const EdgeInsets.all(16),
                       behavior: SnackBarBehavior.floating,
                     ),
                   );
+                  Navigator.pop(context);
                 },
                 child: const Text('mark as explored ✓'),
               ),

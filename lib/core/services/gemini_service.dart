@@ -1,35 +1,15 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import '../constants/app_constants.dart';
 
 /// Central service for all Gemini API calls across the app.
-/// API key is fetched from Firestore config/app.geminiApiKey at runtime.
+/// All calls go through the geminiChat Cloud Function — API key never leaves the server.
 class GeminiService {
-  static String? _cachedApiKey;
-  static const String model = 'gemini-2.0-flash';
-  static const String _baseUrl =
-      'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent';
-
-  /// Fetch API key from Firestore config/app document. Caches after first fetch.
-  static Future<String?> _getApiKey() async {
-    if (_cachedApiKey != null) return _cachedApiKey;
-    try {
-      final doc = await FirebaseFirestore.instance.doc('config/app').get();
-      final key = doc.data()?['geminiApiKey'] as String?;
-      if (key != null && key.trim().isNotEmpty) {
-        _cachedApiKey = key.trim();
-        return _cachedApiKey;
-      }
-    } catch (e) {
-      debugPrint('Failed to fetch Gemini API key from Firestore: $e');
-    }
-    return null;
-  }
+  static final _callable = FirebaseFunctions.instanceFor(region: 'us-central1')
+      .httpsCallable('geminiChat');
 
   // ─────────────────────────────────────────────────────────────
-  // Core request
+  // Core request — calls Cloud Function proxy (API key stays server-side)
   // ─────────────────────────────────────────────────────────────
 
   static Future<String> _generate({
@@ -38,40 +18,19 @@ class GeminiService {
     int maxTokens = 512,
   }) async {
     try {
-      final apiKey = await _getApiKey();
-      if (apiKey == null) {
-        debugPrint('Gemini API key not configured in Firestore config/app');
-        return _fallback();
-      }
-      final response = await http.post(
-        Uri.parse('$_baseUrl?key=$apiKey'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'system_instruction': {
-            'parts': [{'text': systemPrompt}],
-          },
-          'contents': [
-            {
-              'role': 'user',
-              'parts': [{'text': userPrompt}],
-            }
-          ],
-          'generationConfig': {
-            'maxOutputTokens': maxTokens,
-            'temperature': 0.8,
-          },
-        }),
-      );
+      final result = await _callable.call({
+        'systemPrompt': systemPrompt,
+        'userPrompt': userPrompt,
+        'maxTokens': maxTokens,
+      });
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return data['candidates'][0]['content']['parts'][0]['text'] as String;
-      } else {
-        debugPrint('Gemini error ${response.statusCode}: ${response.body}');
-        return _fallback();
+      final text = result.data['text'] as String?;
+      if (text != null && text.isNotEmpty) {
+        return text;
       }
+      return _fallback();
     } catch (e) {
-      debugPrint('Gemini exception: $e');
+      debugPrint('Gemini Cloud Function error: $e');
       return _fallback();
     }
   }
@@ -88,7 +47,6 @@ class GeminiService {
     required String selectedLanguage,
     required List<Map<String, String>> history,
   }) async {
-    // Build conversation history for multi-turn context
     final historyText = history.map((m) => '${m['role']}: ${m['content']}').join('\n');
 
     return _generate(
@@ -119,7 +77,7 @@ Respond as Morni. Keep it warm, concise, and culturally rich. Always include tra
   }) async {
     return _generate(
       systemPrompt: '''
-You are a South Asian cultural linguist and heritage language educator. 
+You are a South Asian cultural linguist and heritage language educator.
 Write short, warm, fascinating cultural notes for diaspora learners encountering heritage language words.
 Notes should be 1-3 sentences, personal, and connect the word to lived South Asian experience.
 Never be dry or academic. Make the learner feel something.

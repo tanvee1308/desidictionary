@@ -1,19 +1,21 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Config collection: app can read (for API key), no client writes
+    // Config collection: LOCKED — contains API keys, only Cloud Functions access server-side
     match /config/{doc} {
-      allow read: if true;
+      allow read: if false;
       allow write: if false;
     }
-    // Content: stages, lessons, phrases — open for beta (add auth before production)
+    // Content: stages, lessons, phrases — read for all, write from admin/Cloud Functions only
     match /content/{lang}/stages/{stage}/lessons/{lesson}/phrases/{phraseId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if true;  // beta: open for admin panel; TODO: restrict to admin auth before production
     }
     match /content/{document=**} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if true;  // beta: open for admin panel; TODO: restrict to admin auth before production
     }
-    // User data (future): only the owning user can read/write their own data
+    // User data: only the owning user can read/write their own data
     match /users/{userId}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }

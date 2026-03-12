@@ -36,6 +36,9 @@ migrate_working_dir/
 # Firebase service account key (never commit)
 *-firebase-adminsdk-*.json
 
+# Firebase options (contains API keys — regenerate with: flutterfire configure)
+lib/firebase_options.dart
+
 # Firebase Functions env (Gemini API key — never commit)
 functions/.env
 functions/.env.*

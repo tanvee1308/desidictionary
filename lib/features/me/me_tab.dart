@@ -4,7 +4,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/shared_widgets.dart';
 import '../../core/providers/user_provider.dart';
 import '../../core/providers/content_provider.dart';
-import '../../core/services/storage_service.dart';
 
 class MeTab extends StatefulWidget {
   final VoidCallback onLangSwitch;
@@ -13,10 +12,7 @@ class MeTab extends StatefulWidget {
 }
 
 class _MeTabState extends State<MeTab> {
-  bool _showApiField = false;
-  final _apiCtrl = TextEditingController(text: StorageService.loadApiKey());
-
-  @override void dispose() { _apiCtrl.dispose(); super.dispose(); }
+  @override void dispose() { super.dispose(); }
 
   @override
   Widget build(BuildContext context) {

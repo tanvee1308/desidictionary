@@ -1,4 +1,4 @@
-// Desi Dictionary Cloud Functions — v2
+// Desi Dictionary Cloud Functions — v2 (secure)
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { defineString } from "firebase-functions/params";
 import { getStorage } from "firebase-admin/storage";
@@ -11,6 +11,15 @@ if (!getApps().length) initializeApp();
 const geminiApiKey = defineString("GEMINI_API_KEY", { description: "Gemini API key for phrase generation" });
 
 const TTS_LANG = { hi: "hi-IN", gu: "gu-IN", mr: "mr-IN", pa: "pa-IN", ur: "ur-PK" };
+
+// Best available native-speaker WaveNet/Neural2 voices per language
+const TTS_VOICE = {
+  "hi-IN": { name: "hi-IN-Wavenet-A", ssmlGender: "FEMALE" },
+  "gu-IN": { name: "gu-IN-Wavenet-A", ssmlGender: "FEMALE" },
+  "mr-IN": { name: "mr-IN-Wavenet-A", ssmlGender: "FEMALE" },
+  "pa-IN": { name: "pa-IN-Wavenet-A", ssmlGender: "FEMALE" },
+  "ur-PK": { name: "ur-PK-Standard-A", ssmlGender: "FEMALE" },  // WaveNet not available for Urdu
+};
 
 /**
  * Get Gemini API key: Firestore config/app or config doc with type "app", then env GEMINI_API_KEY.
@@ -113,6 +122,62 @@ export const generatePhrases = onCall(
 );
 
 /**
+ * Callable: geminiChat — secure proxy for Flutter app Gemini calls.
+ * The API key NEVER leaves the server. Flutter sends systemPrompt + userPrompt,
+ * the server calls Gemini and returns the text response.
+ * Body: { systemPrompt: string, userPrompt: string, maxTokens?: number }
+ * Returns: { text: string }
+ */
+export const geminiChat = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    const key = await getGeminiKey();
+    if (!key) {
+      throw new HttpsError("failed-precondition", "Gemini API key not configured on server.");
+    }
+
+    const { systemPrompt, userPrompt, maxTokens } = request.data || {};
+    if (!systemPrompt || !userPrompt) {
+      throw new HttpsError("invalid-argument", "Missing systemPrompt or userPrompt");
+    }
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`;
+    const body = {
+      system_instruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+      generationConfig: {
+        maxOutputTokens: maxTokens || 512,
+        temperature: 0.8,
+      },
+    };
+
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        console.error("geminiChat error:", JSON.stringify(data.error));
+        throw new HttpsError("internal", data.error.message || "Gemini API error");
+      }
+
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      if (!text) {
+        throw new HttpsError("internal", "Gemini returned no text");
+      }
+      return { text };
+    } catch (e) {
+      if (e instanceof HttpsError) throw e;
+      console.error("geminiChat exception:", e);
+      throw new HttpsError("internal", "Failed to call Gemini API");
+    }
+  }
+);
+
+/**
  * Callable: generatePhraseAudio
  * Body: { path: string, phraseId: string, text: string, langCode: string }
  *   path = Firestore path to collection, e.g. "content/hi/stages/1/lessons/1/phrases"
@@ -128,11 +193,12 @@ export const generatePhraseAudio = onCall(
       throw new HttpsError("invalid-argument", "Missing path, phraseId, text, or langCode");
     }
     const lang = TTS_LANG[langCode] || "hi-IN";
+    const voiceConfig = TTS_VOICE[lang] || { name: `${lang}-Wavenet-A`, ssmlGender: "FEMALE" };
     const tts = new TextToSpeechClient();
     const [response] = await tts.synthesizeSpeech({
       input: { text: String(text) },
-      voice: { languageCode: lang },
-      audioConfig: { audioEncoding: "MP3" },
+      voice: { languageCode: lang, name: voiceConfig.name, ssmlGender: voiceConfig.ssmlGender },
+      audioConfig: { audioEncoding: "MP3", speakingRate: 0.9 },  // slightly slower for learners
     });
     const buffer = response.audioContent;
     if (!buffer || !(buffer instanceof Uint8Array)) {

@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>762014992121-iflpijumpqjlur5dtctgg10pntre8siv.apps.googleusercontent.com</string>
+	<string>762014992121-fmvn3hhasf923677b612igegbdbko4o7.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.762014992121-iflpijumpqjlur5dtctgg10pntre8siv</string>
+	<string>com.googleusercontent.apps.762014992121-fmvn3hhasf923677b612igegbdbko4o7</string>
 	<key>API_KEY</key>
 	<string>AIzaSyDw3dQBQGrnJUCqcbh1bW0lVj_DZolyE2c</string>
 	<key>GCM_SENDER_ID</key>
@@ -13,7 +13,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.example.theDesiDictionary</string>
+	<string>com.thedesidictionary.app</string>
 	<key>PROJECT_ID</key>
 	<string>desidictionary-jxj2tw</string>
 	<key>STORAGE_BUCKET</key>
@@ -29,6 +29,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:762014992121:ios:8396b654a5b25f7a428428</string>
+	<string>1:762014992121:ios:f848e4ad33de10d7428428</string>
 </dict>
 </plist>

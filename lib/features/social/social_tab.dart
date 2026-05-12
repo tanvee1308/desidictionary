@@ -3,114 +3,312 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/shared_widgets.dart';
 import '../../core/providers/user_provider.dart';
+import '../../core/providers/content_provider.dart';
 
 class SocialTab extends StatelessWidget {
   const SocialTab({super.key});
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<UserProvider>().user!;
-    return CustomScrollView(slivers:[
-      SliverAppBar(floating:true, backgroundColor:AppTheme.ivory, elevation:0, titleSpacing:22, toolbarHeight:72,
-        title:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('Community', style:AppTheme.display(26, color:AppTheme.textDark)),
-          Text('Learn together', style:AppTheme.body(12, color:AppTheme.textLight)),
-        ])),
-      SliverPadding(padding:const EdgeInsets.fromLTRB(22,0,22,100),
-        sliver:SliverList(delegate:SliverChildListDelegate([
-          // Rank card
-          Container(padding:const EdgeInsets.all(18),
-            decoration:BoxDecoration(gradient:const LinearGradient(colors:[AppTheme.red, AppTheme.redD]), borderRadius:BorderRadius.circular(22),
-              boxShadow:[BoxShadow(color:AppTheme.red.withOpacity(0.4), blurRadius:24, offset:const Offset(0,7))]),
-            child:Row(children:[
-              DesiIcon(type:DesiIconType.trophy, size:42, color:const Color(0xFFFFD060), fillColor:Colors.white.withOpacity(0.1)),
-              const SizedBox(width:14),
-              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text('YOUR RANK', style:AppTheme.body(9, color:Colors.white.withOpacity(0.5), fw:FontWeight.w700, letterSpacing:1.2)),
-                Text('#${_stubRank(user.words)}', style:AppTheme.display(28, color:Colors.white)),
-                Text('${user.words} words · ${user.streak} day streak', style:AppTheme.body(11, color:Colors.white.withOpacity(0.65))),
-              ])),
-              DTag(text:currentLevel(user.words).label, color:Colors.white, bg:Colors.white.withOpacity(0.18)),
-            ])),
-          const SizedBox(height:18),
+    final content = context.watch<ContentProvider>();
 
-          // Weekly challenges
-          Text('WEEKLY CHALLENGES', style:AppTheme.body(10, color:AppTheme.textFaint, fw:FontWeight.w700, letterSpacing:1.5)),
-          const SizedBox(height:10),
-          ..._kChallenges.map((ch){
-            final c = stageColor(ch['color'] as String);
-            return Container(margin:const EdgeInsets.only(bottom:10), padding:const EdgeInsets.all(14),
-              decoration:BoxDecoration(color:AppTheme.white, borderRadius:BorderRadius.circular(18), border:Border.all(color:AppTheme.border)),
-              child:Row(children:[
-                Container(width:44,height:44, decoration:BoxDecoration(color:c.withOpacity(0.1), borderRadius:BorderRadius.circular(13)),
-                  child:Center(child:DesiIcon(type:ch['icon'] as DesiIconType, size:22, color:c))),
-                const SizedBox(width:12),
-                Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                  Text(ch['title'] as String, style:AppTheme.display(14, color:AppTheme.textDark)),
-                  Text(ch['sub'] as String, style:AppTheme.body(11, color:AppTheme.textLight)),
-                ])),
-                DTag(text:'+${ch['pts']} pts', color:c),
-              ]));
-          }),
-          const SizedBox(height:18),
+    // Total lessons done
+    int totalDone = 0;
+    for (int s = 1; s <= 40; s++) {
+      totalDone += content.stageDoneCount(s);
+    }
 
-          // Leaderboard
-          Row(mainAxisAlignment:MainAxisAlignment.spaceBetween, children:[
-            Text('Leaderboard', style:AppTheme.display(20, color:AppTheme.textDark)),
-            DTag(text:'This week', color:AppTheme.teal),
+    // Deterministic friend code from user info
+    final code = ((user.name + user.email).hashCode.abs() % 900000 + 100000)
+        .toString();
+
+    return CustomScrollView(slivers: [
+      SliverAppBar(
+        floating: true,
+        backgroundColor: AppTheme.ivory,
+        elevation: 0,
+        titleSpacing: 22,
+        toolbarHeight: 72,
+        title: Text('Social',
+            style: AppTheme.display(28, color: AppTheme.textDark)
+                .copyWith(fontStyle: FontStyle.italic)),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 100),
+        sliver: SliverList(
+          delegate: SliverChildListDelegate([
+            // ── User stat card ────────────────────────────────
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF5C0A1E), Color(0xFF3A0512)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      // Avatar circle
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border:
+                              Border.all(color: AppTheme.gold, width: 2),
+                        ),
+                        child: Center(
+                          child: Text(
+                            user.name.isNotEmpty
+                                ? user.name[0].toUpperCase()
+                                : 'U',
+                            style:
+                                AppTheme.display(20, color: AppTheme.gold),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(user.name,
+                                style: AppTheme.display(18,
+                                    color: Colors.white)),
+                            Text(user.langName.toUpperCase(),
+                                style: AppTheme.body(10,
+                                    color: AppTheme.gold,
+                                    fw: FontWeight.w700,
+                                    letterSpacing: 1.2)),
+                          ]),
+                    ]),
+                    const SizedBox(height: 18),
+                    // Stats
+                    Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _stat('${user.words}', 'Words'),
+                          _divider(),
+                          _stat('${user.streak}', 'Days'),
+                          _divider(),
+                          _stat('$totalDone', 'Lessons'),
+                        ]),
+                  ]),
+            ),
+            const SizedBox(height: 8),
+
+            // ── Diamond divider ───────────────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Center(
+                child: Transform.rotate(
+                  angle: 0.785398,
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: const BoxDecoration(color: AppTheme.red),
+                  ),
+                ),
+              ),
+            ),
+
+            // ── Learning circle ───────────────────────────────
+            Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Learning circle',
+                      style: AppTheme.display(20, color: AppTheme.textDark)
+                          .copyWith(fontStyle: FontStyle.italic)),
+                  GestureDetector(
+                    onTap: () => _showAddFriend(context),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: const BoxDecoration(
+                          color: AppTheme.red, shape: BoxShape.circle),
+                      child: const Center(
+                          child: Icon(Icons.add,
+                              color: Colors.white, size: 20)),
+                    ),
+                  ),
+                ]),
+            const SizedBox(height: 12),
+
+            // Empty state card
+            Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 24, vertical: 36),
+              decoration: BoxDecoration(
+                color: AppTheme.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppTheme.border),
+              ),
+              child: Column(children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: AppTheme.ivoryM,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Center(
+                    child: DesiIcon(
+                        type: DesiIconType.person,
+                        size: 28,
+                        color: AppTheme.textMid),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text('No one yet',
+                    style: AppTheme.display(20, color: AppTheme.red)
+                        .copyWith(fontStyle: FontStyle.italic)),
+                const SizedBox(height: 6),
+                Text('Share your friend code to learn together —\nprivately.',
+                    textAlign: TextAlign.center,
+                    style: AppTheme.body(13,
+                        color: AppTheme.textLight, height: 1.65)),
+              ]),
+            ),
+            const SizedBox(height: 12),
+
+            // ── Friend code card ──────────────────────────────
+            Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 20, vertical: 18),
+              decoration: BoxDecoration(
+                color: AppTheme.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppTheme.border),
+              ),
+              child: Row(children: [
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('YOUR FRIEND CODE',
+                            style: AppTheme.body(10,
+                                color: AppTheme.textFaint,
+                                fw: FontWeight.w700,
+                                letterSpacing: 1.2)),
+                        const SizedBox(height: 4),
+                        Text(code,
+                            style:
+                                AppTheme.display(28, color: AppTheme.textDark)
+                                    .copyWith(fontStyle: FontStyle.italic)),
+                      ]),
+                ),
+                GestureDetector(
+                  onTap: () => _shareCode(context, code),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                        border: Border.all(color: AppTheme.border),
+                        borderRadius: BorderRadius.circular(10)),
+                    child: const Center(
+                        child: Icon(Icons.ios_share,
+                            size: 20, color: AppTheme.textMid)),
+                  ),
+                ),
+              ]),
+            ),
           ]),
-          const SizedBox(height:10),
-          ..._kLeaderboard.asMap().entries.map((e){
-            final idx = e.key; final entry = e.value;
-            final isTop = idx < 3;
-            final topColors = [const Color(0xFFFFC107), const Color(0xFF9E9E9E), const Color(0xFFBF8D50)];
-            return Container(margin:const EdgeInsets.only(bottom:8), padding:const EdgeInsets.symmetric(horizontal:14, vertical:12),
-              decoration:BoxDecoration(color:AppTheme.white, borderRadius:BorderRadius.circular(15), border:Border.all(color:AppTheme.border)),
-              child:Row(children:[
-                SizedBox(width:32, child: isTop
-                  ? DesiIcon(type:DesiIconType.star8, size:22, color:topColors[idx], fillColor:topColors[idx].withOpacity(0.15))
-                  : Text('${idx+1}', textAlign:TextAlign.center, style:AppTheme.body(14, color:AppTheme.textLight, fw:FontWeight.w700))),
-                const SizedBox(width:10),
-                Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start, children:[
-                  Text(entry['name'] as String, style:AppTheme.display(13, color:AppTheme.textDark)),
-                  Text(entry['lang'] as String, style:AppTheme.body(10, color:AppTheme.textLight)),
-                ])),
-                Text('${entry['pts']} pts', style:AppTheme.body(13, color:AppTheme.textMid, fw:FontWeight.w700)),
-              ]));
-          }),
-          const SizedBox(height:18),
-          // Invite
-          Container(padding:const EdgeInsets.all(18),
-            decoration:BoxDecoration(color:AppTheme.goldP, borderRadius:BorderRadius.circular(20), border:Border.all(color:AppTheme.gold.withOpacity(0.3))),
-            child:Column(children:[
-              DesiIcon(type:DesiIconType.elephant, size:36, color:AppTheme.gold, fillColor:AppTheme.gold.withOpacity(0.12)),
-              const SizedBox(height:10),
-              Text('Bring your family along', style:AppTheme.display(17, color:AppTheme.textDark)),
-              const SizedBox(height:4),
-              Text('Learning a heritage language is better together. Share Desi Dictionary with your cousins, parents, and grandparents.',
-                textAlign:TextAlign.center, style:AppTheme.body(12, color:AppTheme.textLight, height:1.7)),
-              const SizedBox(height:14),
-              PBtn(text:'Invite Family', color:AppTheme.gold, trailing:DesiIcon(type:DesiIconType.arrow, size:18, color:AppTheme.white)),
-            ])),
-        ])),
+        ),
       ),
     ]);
   }
 
-  int _stubRank(int words) => words == 0 ? 847 : (1000 ~/ (words + 1)).clamp(1, 999);
+  Widget _stat(String val, String label) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Text(val, style: AppTheme.display(24, color: Colors.white)),
+        Text(label,
+            style: AppTheme.body(11,
+                color: Colors.white.withOpacity(0.5))),
+      ]);
+
+  Widget _divider() => Container(
+      width: 1,
+      height: 32,
+      color: Colors.white.withOpacity(0.2),
+      margin: const EdgeInsets.symmetric(horizontal: 20));
+
+  void _showAddFriend(BuildContext ctx) {
+    showModalBottomSheet(
+      context: ctx,
+      backgroundColor: AppTheme.ivory,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                  color: AppTheme.border,
+                  borderRadius: BorderRadius.circular(2))),
+          const SizedBox(height: 20),
+          Text('Add a friend',
+              style: AppTheme.display(22, color: AppTheme.textDark)),
+          const SizedBox(height: 8),
+          Text('Enter their 6-digit friend code to add them to your learning circle.',
+              textAlign: TextAlign.center,
+              style: AppTheme.body(13,
+                  color: AppTheme.textLight, height: 1.6)),
+          const SizedBox(height: 20),
+          TextField(
+            decoration: InputDecoration(
+              hintText: 'Enter friend code',
+              hintStyle:
+                  AppTheme.body(14, color: AppTheme.textFaint),
+              filled: true,
+              fillColor: AppTheme.white,
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide:
+                      const BorderSide(color: AppTheme.border)),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide:
+                      const BorderSide(color: AppTheme.border)),
+            ),
+            textAlign: TextAlign.center,
+            style: AppTheme.display(18, color: AppTheme.textDark),
+            keyboardType: TextInputType.number,
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () => Navigator.pop(ctx),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.red,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14))),
+              child: Text('Add friend',
+                  style: AppTheme.body(14,
+                      color: Colors.white, fw: FontWeight.w700)),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+  }
+
+  void _shareCode(BuildContext ctx, String code) {
+    ScaffoldMessenger.of(ctx).showSnackBar(
+      SnackBar(
+        content: Text('Friend code $code copied'),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
 }
-
-const _kChallenges = [
-  {'title':'5-day Streak',  'sub':'Practice every day this week',  'color':'8C1A38', 'pts':50,  'icon':DesiIconType.flame},
-  {'title':'50 New Words',  'sub':'Expand your vocabulary',        'color':'006858', 'pts':100, 'icon':DesiIconType.lotus},
-  {'title':'Morni Session', 'sub':'Have 3 chats with Morni',       'color':'5B3FA0', 'pts':75,  'icon':DesiIconType.peacock},
-];
-
-const _kLeaderboard = [
-  {'name':'Priya Mehta',      'lang':'Hindi',   'pts':1240},
-  {'name':'Gurpreet Singh',   'lang':'Punjabi',  'pts':1185},
-  {'name':'Ananya Patel',     'lang':'Gujarati', 'pts':1072},
-  {'name':'Rohan Sharma',     'lang':'Hindi',   'pts':985},
-  {'name':'Fatima Malik',     'lang':'Urdu',     'pts':920},
-  {'name':'Kavitha Desai',    'lang':'Marathi',  'pts':876},
-  {'name':'Aditya Kumar',     'lang':'Hindi',   'pts':810},
-];

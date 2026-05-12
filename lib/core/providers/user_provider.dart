@@ -131,6 +131,13 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updatePath(String path) async {
+    if (_user == null) return;
+    _user = _user!.copyWith(path: path);
+    await StorageService.saveUser(_user!.toJson());
+    notifyListeners();
+  }
+
   Future<void> switchLang(String code, String name) async {
     if (_user == null) return;
     _user = _user!.copyWith(langCode: code, langName: name);
